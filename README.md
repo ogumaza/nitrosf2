@@ -13,6 +13,9 @@ nitrosf2 [options] <archive.sdat | image.nds> [...]
   --only REGEX   convert matching sequence names (for example --only BGM)
   --loops N      repeat the main loop N times (default 1)
                  MIDI loop markers are included for players that support them
+  --fix-driver-bugs
+                 fix the known bugs of the game's sound driver (default:
+                 convert them as the game plays them)
   --seed N       the driver's initial random state (default 0x12345678)
   --var N=V      set variable N (0-15 player, 16-31 global) to V before each
                  sequence starts; repeat for more variables
@@ -42,6 +45,8 @@ Each sequence gets these files:
 - `<name>.sf2`: a SoundFont that contains the sequence's instruments.
 - `sfz/<name>/`: an SFZ file for each MIDI track.
 - `sfz/samples/`: the WAV samples that all of the folder's SFZ files share.
+
+A piece of Krawall's music gets only the MIDI file and the SoundFont.
 
 ## Supported games
 
@@ -75,7 +80,8 @@ share a channel under one bend can still play a few cents off.
 
 Ni no Kuni contains six sequenced pieces that the game never plays: no code in it loads a song. Its music is streamed
 recordings, which nitrosf2 doesn't convert. The six pieces convert on the driver of Inazuma Eleven 3, whose code the
-game shares.
+game shares, and on the 10 voices that the game leaves to it. The game's stream player keeps the other six voices from
+its start-up on.
 
 A sound effect is named after its file and its slot, such as `se_sys_005`. Apart from the Explorers games, most of
 these games keep their sound effects in a layout of bank that nitrosf2 doesn't read yet. nitrosf2 then converts their
@@ -104,6 +110,11 @@ A few sounds get no file. Eight of them only start another sound, which then pla
 names each as an alias of that sound. The game's code can also set a flag that sends two pieces, 02_007 and 03_002, on
 to sections that they don't reach otherwise. Those pieces convert twice: as they start, and with the flag set
 (`02_007_FLAG1`, `03_002_FLAG1`). Their six sections get no file of their own, and the report names each.
+
+M&M's Break 'Em plays its music on a DS build of Krawall, a module player, and nitrosf2 converts its 23 pieces. They
+go in the folder `krawall`, each named after its music file, such as `1_Menu`. Both revisions of the USA release give
+the same files. The game plays its sound effects as samples, with no sequence, and nitrosf2 has nothing of them to
+convert.
 
 A game that plays its music through another driver, or only as streamed recordings, has nothing that nitrosf2 can
 convert yet. nitrosf2 then says that it found no sequences.
@@ -201,6 +212,18 @@ A sound can start other sounds as it starts or ends, and they play in the same f
 the start of its longest loop, and the loop markers repeat that loop. Where the driver moves a note by a frame from
 one pass to the next, the markers repeat one pass, and the report counts the approximation.
 
+### Krawall's music
+
+Krawall mixes the music in software on the ARM9. The sound stream of Nintendo's SDK plays the mix on two channels at
+about 16,364 samples a second. Each piece is a module in a music file (`.mus`), and each sample is a file of its own
+(`.sfx`). nitrosf2 plays each piece on a model of the player and its mixer, tick by tick, with the samples where the
+game's loader places them. A tick falls on a sample of the mix, not on a video frame. The levels and the pans follow
+the mixer: each side's volume comes from the channel's volume, the master volumes and the channel's linear pan. The
+times and the pitches follow the rate of the mix.
+
+The mixer interpolates linearly between a sample's points, and a SoundFont player interpolates in another way. The
+report counts each note's interpolation as an approximation.
+
 ### SoundFont players
 
 SoundFont players apply 0.4 of a zone's initialAttenuation. The files take that into account: the generator contains 2.5
@@ -227,6 +250,8 @@ so the regions set `sample_quality=0`.
 - The driver's envelopes don't have the shapes of SoundFont's. The attack, decay and release take the times that fit
   the driver's curves best.
 - The console's reverb is left to the player. Where a game starts it, CC91 sets its level.
+- The console's reverb is an echo. The sound unit records the mix and plays it back after a fixed delay, quieter each
+  time. MIDI and SoundFont 2 can't express an echo, and a player's reverb sounds different.
 - The surround mode of the SDK's output effect is left out. The files play in plain stereo.
 - Super Princess Peach's driver makes an echo by recording its output and playing the recording back. MIDI and
   SoundFont can't express that. Each part sends CC91 at the echo's level to the player's reverb instead. The report
@@ -238,7 +263,7 @@ so the regions set `sample_quality=0`.
 - Fades and other changes that the game's code makes during play stay out, unless a profile lists them.
 - A player that loops on the loop markers cuts the notes that sound across a song's loop end. The game lets them
   ring on.
-- SoundFont players interpolate between a sample's points, and the DS doesn't. A sample with a lot of high
+- SoundFont players interpolate between a sample's points, and the DS's channels don't. A sample with a lot of high
   frequencies, such as a drum, therefore plays a little quieter and duller in a SoundFont player. Beat City's music
   plays close to the game's level. The SFZ files set `sample_quality=0` and play without interpolation.
 

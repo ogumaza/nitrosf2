@@ -8,9 +8,9 @@
 //
 // ntdlib's DS frame (ntdlib/sequence_export/ntr/archive_input.h) reads the inputs and the options. A cartridge image
 // gives each sound archive (SDAT) that a file of its file system contains, each folder of Procyon Studio's songs and
-// sound effects (DSE), each folder of Universomo's songs (.ums), and the sounds of Nintendo SPD's driver
-// (sounddata.bin). The games' profiles (ntdlib/sequence_export/ntr/game_profiles.h) give what each game's code sets
-// before a sequence starts.
+// sound effects (DSE), each folder of Universomo's songs (.ums), the sounds of Nintendo SPD's driver (sounddata.bin)
+// and the music files of Krawall's DS build (.mus). The games' profiles (ntdlib/sequence_export/ntr/game_profiles.h)
+// give what each game's code sets before a sequence starts.
 
 #include "ntdlib/sequence_export/ntr/archive_input.h"
 #include "ntdlib/sequence_export/ntr/game_profiles.h"
