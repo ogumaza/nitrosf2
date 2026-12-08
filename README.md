@@ -53,6 +53,11 @@ A piece of Krawall's music gets only the MIDI file and the SoundFont.
 Nearly every DS game plays its music through the sound archives (SDAT) and the sound driver of Nintendo's SDK.
 nitrosf2 converts every sequence of such an archive, the sequences of its sequence archives included.
 
+Osu! Tatakae! Ouendan plays the music of its tutorial as 8 sequences, `SEQ_TUTORIAL_INTRO` to `SEQ_TUTORIAL_SONG`.
+The game plays each one as its archive defines it, and nitrosf2 converts them. The rest of its music is streamed
+recordings, and so is all the music of Moero! Nekketsu Rhythm Damashii: Osu! Tatakae! Ouendan 2 and Elite Beat Agents.
+nitrosf2 doesn't convert streamed recordings. The other sequences of the three games are sound effects.
+
 nitrosf2 also converts the songs and sound effects of Digital Sound Elements (DSE), Procyon Studio's sound driver.
 These games use builds of it that nitrosf2 models:
 
@@ -67,10 +72,11 @@ These games use builds of it that nitrosf2 models:
 - Fushigi no Dungeon: Fuurai no Shiren DS 2: Sabaku no Majou, Fuurai no Shiren 4: Kami no Hitomi to Akuma no Heso,
   and Fuurai no Shiren 5: Fortune Tower to Unmei no Dice (Japan)
 - Ni no Kuni: Shikkoku no Madoushi (Japan)
+- Nine Hours, Nine Persons, Nine Doors (USA)
 
 DSE's driver steps its songs on a timer that the game sets. Most games set 10 ms. The main game of Professor Layton
-and the Last Specter steps once a video frame, every 16.715 ms, and its London Life every 10 ms. nitrosf2 plays each
-song at its game's rate.
+and the Last Specter steps once a video frame, every 16.715 ms, and its London Life every 10 ms. Nine Hours, Nine
+Persons, Nine Doors steps once a video frame too. nitrosf2 plays each song at its game's rate.
 
 DSE's driver also drops the fraction of each channel's timer period, so its high notes play sharp of their keys. A
 sequence's SoundFont tunes each key that the sequence plays to the driver's pitch, and the SFZ files and the banks tune
@@ -82,6 +88,10 @@ Ni no Kuni contains six sequenced pieces that the game never plays: no code in i
 recordings, which nitrosf2 doesn't convert. The six pieces convert on the driver of Inazuma Eleven 3, whose code the
 game shares, and on the 10 voices that the game leaves to it. The game's stream player keeps the other six voices from
 its start-up on.
+
+Nine Hours, Nine Persons, Nine Doors contains 18 sequenced songs, and nitrosf2 converts all of them on DSE's voices 0
+to 13, the voices that the game gives the driver. The game plays 17 of them as sequences. The rest of its music is 8
+streamed recordings, which nitrosf2 doesn't convert. The game plays `M17_BGM_E_11` only as one of those recordings.
 
 A sound effect is named after its file and its slot, such as `se_sys_005`. Apart from the Explorers games, most of
 these games keep their sound effects in a layout of bank that nitrosf2 doesn't read yet. nitrosf2 then converts their
@@ -140,6 +150,7 @@ games does there:
 | Fushigi no Dungeon: Fuurai no Shiren DS 2 | Japan | The level at which the game starts a song |
 | Fuurai no Shiren 4 and Fuurai no Shiren 5 | Japan | The level at which the game starts a song, read from the game's code. In Shiren 5, also the change of level that some scenes make as a song starts |
 | Inazuma Eleven, Inazuma Eleven 2: Kyoui no Shinryakusha Fire, and Inazuma Eleven 3: Sekai e no Chousen!! Bomber and The Ogre | Japan (Inazuma Eleven and Inazuma Eleven 2 in revision 1) | The level at which the game starts its songs, read from the game's code |
+| Nine Hours, Nine Persons, Nine Doors | USA | The level at which the game's scripts start each song |
 | The Legend of Zelda: Spirit Tracks | USA and Europe | The mix of each scene: the train's speeds, a chase's distance, a height in one scene, the phases of other scenes, the intros of three pieces |
 | The Legend of Zelda: Phantom Hourglass | USA | The sea music of a ship at rest, and the fog with and without the Ghost Ship |
 
@@ -148,8 +159,8 @@ to the sequence's name, such as `SEQ_18_SLOW` or `BGM_WORLD8_FULL`. A sequence o
 archive gives it.
 
 Some games start a song below full level, and the conversion then plays it at the level of most of the scenes that
-start it. A song that several scenes start at a second level converts a second time, into files named for that level
-out of 256, such as `bgm0086_LEVEL256`. The Sky Jukebox of Explorers of Sky plays every piece at full level.
+start it. A song that several scenes start at another level also converts at each such level, into files named for
+that level out of 256, such as `bgm0086_LEVEL256`. The Sky Jukebox of Explorers of Sky plays every piece at full level.
 
 ## Drag and drop
 
@@ -184,6 +195,17 @@ that holds a note for ever ends 10 s after it settles.
 
 A sequence that the game's sound archive gives a volume of 0 converts silent, because the game plays it silent too.
 The report says so for each such sequence.
+
+DSE's driver has a known bug, and by default nitrosf2 plays it as the game does. When a key group of the bank has no
+voice left, and no voice of the group ranks below the new note (by its priority and the stage of its envelope), as when
+every voice of the group started in the same tick, the driver takes the last voice of the group's range, whatever plays
+there. The note on that voice stops at once. In Explorers of Sky, programs 69, 72, 73 and 76 play two samples on keys 79
+and 80 in a group of one voice, and songs such as `bgm0156` (Sky Peak Prairie) lose notes this way, one of them at
+33.8 s. In Nine Hours, Nine Persons, Nine Doors, only `M12_BGM_D_05` reaches the bug, and the notes that it cuts are in
+their release. With `--fix-driver-bugs`, such a note gets a free voice, or a voice that ranks below it, as any other
+note does. The files then depart from the game. The voices that later notes get can change too, so a few notes
+elsewhere in a song can start or end otherwise, and a song can loop at another place. No other driver that nitrosf2
+converts has a known bug, and the option changes only DSE songs.
 
 ### Universomo's songs
 
@@ -224,26 +246,78 @@ times and the pitches follow the rate of the mix.
 The mixer interpolates linearly between a sample's points, and a SoundFont player interpolates in another way. The
 report counts each note's interpolation as an approximation.
 
-### SoundFont players
+### Players
 
-SoundFont players apply 0.4 of a zone's initialAttenuation. The files take that into account: the generator contains 2.5
-times the attenuation that the specification calls for. A player that follows the specification plays such zones too
-quiet.
+The MIDI, SoundFont and SFZ files are written for a player that follows the standards in full: the Complete MIDI 1.0
+Detailed Specification with Standard MIDI Files 1.0, General MIDI 2, the SoundFont 2.04 specification and the SFZ
+opcode documentation at sfzformat.com. Such a player departs from them only where every SoundFont player found does,
+in three ways:
+
+- **Attenuation.** SoundFont players apply 0.4 of a zone's initialAttenuation. The files take that into account: the
+  generator contains 2.5 times the attenuation that the specification calls for, up to the generator's limit of
+  1440 cB. Those players play that limit as 57.6 dB, and a modulator without a source contains any attenuation beyond
+  it. A player that follows the specification plays such zones too quiet.
+- **Pans.** The specification gives the default CC10 modulator an amount of 1000. Every player found plays 500. Each
+  global zone therefore contains a CC10 modulator of amount 500 in place of the default one.
+- **Resonance.** SoundFont players play a filter resonance of r dB as r - 3 dB at the cutoff. The DS has no filter,
+  and the files set none, so this exception doesn't reach them.
 
 On the DS, a sound panned fully to one side plays 3 dB louder than at the centre, and a SoundFont zone can't play above
 its sample's level. Every SoundFont therefore plays 3 dB under the game, whatever its zones' pans. The files of a game
 keep the balance that the game gives them. The SFZ files play at the game's level.
 
-The specification gives the default CC10 modulator an amount of 1000. Every player found plays 500. Each global zone
-therefore contains a CC10 modulator of amount 500 in place of the default one.
-
 A preset that MIDI channel 10 plays also has a copy in bank 128, where players look for drums.
+
+The SoundFont players tested are FluidSynth 2.6.3 and BASSMIDI 2.4.16. They depart from the standards in other ways
+too:
+
+- **Level.** FluidSynth runs the SoundFont low-pass filter on every note, including notes whose filter is open. The
+  filter divides the level by the square root of its Q, and FluidSynth converts the default resonance of 0 dB to a Q
+  of 0.707. Every note therefore plays 1.5 dB louder than the SoundFont specifies. Multiplying FluidSynth's gain by
+  0.84 gives the specified level.
+- **Envelopes.** The times follow the 100 dB range of the specification. FluidSynth uses 96 dB. Decays and releases
+  then fall 4% slower in decibels, and sustain levels are 4% shallower: -11.9 dB plays as -11.4 dB. FluidSynth also
+  slows any release faster than 15.6 ms (-7200 timecents) to that time.
+- **Pitch.** FluidSynth rounds pitch down to whole cents. A note that the files bend by a fraction of a cent, as they
+  do to follow the DS's timers, can play almost a cent flat.
+- **Note timing.** FluidSynth applies MIDI events at the start of each block of 64 samples. Notes can start up to 64
+  samples late, about 1.5 ms at 44.1 kHz. FluidSynth also holds every note for at least 10 ms
+  (`synth.min-note-length`), so shorter notes sound longer than in the game.
+- **LFOs.** In the SDK's sequences, CC1 sets the depth of the LFO through a modulator in each preset. BASSMIDI 2.4.16
+  ignores those modulators. CC1 then applies the specification's default vibrato in every zone instead, 50 cents at
+  CC1 127, whatever the depth of the game's LFO. A volume LFO becomes such a vibrato.
+- **Attenuation beyond 57.6 dB.** FluidSynth 2.4.5 and later apply the modulator without a source. BASSMIDI ignores
+  it, so a zone that the game plays more than 57.6 dB down plays at 57.6 dB down there.
+- **Reverb time.** The files contain no reverb time yet. CC91 sets the send, and each player's reverb decays at the
+  player's default rate. BASSMIDI 2.4.16 follows General MIDI 2's Reverb Time message, and FluidSynth 2.6.3 ignores
+  it. FluidSynth's reverb falls 60 dB in 2.37 s. The echo of Pokémon Diamond falls 60 dB in about 0.3 s.
 
 ### SFZ
 
 SFZ players ignore MIDI channels, and each file contains one instrument. Load the MIDI file in a DAW and assign an SFZ
 player to each track with its matching file. The player tested is sfizz 1.2.3. The DS's channels don't interpolate,
 so the regions set `sample_quality=0`.
+
+sfizz 1.2.3 departs from the opcode documentation in these ways:
+
+- **Decays and releases.** sfizz ends them sooner than the documentation's curve. Over the specified time, sfizz
+  falls by a factor of e^-9, 78.17 dB, where the documentation falls 69.49 dB. Where the game has fallen 40 dB, sfizz
+  has fallen 45 dB.
+- **Short decays and releases.** sfizz makes each decay and release last at least 6 ms. The documentation sets no such
+  floor. A shorter time plays over 6 ms.
+- **Mono samples.** sfizz pans a mono sample by the sin/cos law and then raises both sides by 3 dB. Every sample of
+  the files is mono. Every region therefore plays 3 dB above the game's level, at every pan. The balance of the mix
+  stays the same. Lowering sfizz's volume by 3 dB gives the game's level.
+- **Repeated keys.** A key group in sfizz never cuts a note of the same key as the new note. The documentation's
+  `off_by` cuts it. Where a DSE key group strikes a key again on one part, the earlier note keeps playing in sfizz.
+- **Streaming.** During offline rendering, streamed samples can fall silent after their preloaded part. The files
+  request full loading with `hint_ram_based=1`. sfizz prints "Unsupported value for hint_stealing: 1" for this. The
+  message is harmless.
+
+The opcodes follow their documentation at sfzformat.com, with one exception:
+
+- **Long decays and holds.** An `ampeg_decay` or an `ampeg_hold` can last longer than the documented limit of 100 s,
+  because the game's envelope does. The files keep the game's time.
 
 ## Differences from the game
 
@@ -263,6 +337,11 @@ so the regions set `sample_quality=0`.
 - Fades and other changes that the game's code makes during play stay out, unless a profile lists them.
 - A player that loops on the loop markers cuts the notes that sound across a song's loop end. The game lets them
   ring on.
+- DSE's driver can play two notes of a key group of one voice at once, as when both start in the same tick. In a
+  SoundFont the group is an exclusive class, and in SFZ a `group` with `off_by`: a note of the class ends the others
+  on its MIDI channel. The second note therefore plays on another channel. Where no channel is free, it ends the first
+  one, and the report lists it as "note that cuts a held note of its key group in SoundFont and SFZ (no MIDI channel
+  free)".
 - SoundFont players interpolate between a sample's points, and the DS's channels don't. A sample with a lot of high
   frequencies, such as a drum, therefore plays a little quieter and duller in a SoundFont player. Beat City's music
   plays close to the game's level. The SFZ files set `sample_quality=0` and play without interpolation.
@@ -306,7 +385,12 @@ C++ formatting uses clang-format with the repository's `.clang-format`.
 profiles are in ntdlib. ntdlib's tests cover them with small archives and profiles built by hand, and they require no
 game data.
 
+## Credits
+
+The credits for the code that nitrosf2 builds on are in the READMEs of its libraries.
+
 ## Licence
 
 nitrosf2 is under the [MIT](LICENSE) licence. The libraries it builds on, seqlib, xsflib and ntdlib, are under the MIT
-licence too. `THIRD-PARTY-NOTICES.md` gives their licence texts. Game data is not covered by this licence.
+licence too. One file of ntdlib is the exception: its DEFLATE decoder is adapted from Mark Adler's puff and is under the
+zlib licence. `THIRD-PARTY-NOTICES.md` gives their licence texts. Game data is not covered by this licence.
