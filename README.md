@@ -151,6 +151,7 @@ games does there:
 | Fuurai no Shiren 4 and Fuurai no Shiren 5 | Japan | The level at which the game starts a song, read from the game's code. In Shiren 5, also the change of level that some scenes make as a song starts |
 | Inazuma Eleven, Inazuma Eleven 2: Kyoui no Shinryakusha Fire, and Inazuma Eleven 3: Sekai e no Chousen!! Bomber and The Ogre | Japan (Inazuma Eleven and Inazuma Eleven 2 in revision 1) | The level at which the game starts its songs, read from the game's code |
 | Nine Hours, Nine Persons, Nine Doors | USA | The level at which the game's scripts start each song |
+| Kingdom Hearts 358/2 Days | USA | The level at which the game starts Entrymulti |
 | The Legend of Zelda: Spirit Tracks | USA and Europe | The mix of each scene: the train's speeds, a chase's distance, a height in one scene, the phases of other scenes, the intros of three pieces |
 | The Legend of Zelda: Phantom Hourglass | USA | The sea music of a ship at rest, and the fog with and without the Ghost Ship |
 
