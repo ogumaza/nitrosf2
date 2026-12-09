@@ -190,6 +190,14 @@ sin/cos law of MIDI RP-036, and CC11 and the zones set the level that the DS's p
 the pan of a note that plays alone on its part, with no other note in its release, CC10 and CC11 follow the pan
 frame by frame, and CC1 stays at 0.
 
+The driver adds an instrument's pan to the track's pan, and DSE's driver adds a split's pan to the channel's pan.
+CC10 and CC11 follow the track's pan. A program with an instrument or a split off the centre gets a preset for each
+pan that its track has when a note starts, and the preset's zones contain the rest of the sum. A zone's pan can then
+pass the SoundFont pan generator's range of -500 to 500. The generator contains the pan up to that range, and a
+modulator without a source contains the rest. The SFZ files write such a pan as it is, beyond `pan`'s range of -100
+to 100. Where the track's pan changes during such a note, the note keeps the pan of its start, and the report counts
+it as an approximation.
+
 A sequence that loops plays its main loop once by default, with loop markers for players that loop on them. A sound
 that holds a note for ever ends 10 s after it settles.
 
@@ -288,6 +296,9 @@ too:
   CC1 127, whatever the depth of the game's LFO. A volume LFO becomes such a vibrato.
 - **Attenuation beyond 57.6 dB.** FluidSynth 2.4.5 and later apply the modulator without a source. BASSMIDI ignores
   it, so a zone that the game plays more than 57.6 dB down plays at 57.6 dB down there.
+- **Pans beyond the generator's range.** FluidSynth 2.4.5 and later apply the modulator without a source that contains
+  the rest of a zone's pan. BASSMIDI ignores it and plays such a zone at the generator's limit of -500 or 500. The
+  note then plays nearer the centre than in the game.
 - **Reverb time.** The files contain no reverb time yet. CC91 sets the send, and each player's reverb decays at the
   player's default rate. BASSMIDI 2.4.16 follows General MIDI 2's Reverb Time message, and FluidSynth 2.6.3 ignores
   it. FluidSynth's reverb falls 60 dB in 2.37 s. The echo of Pokémon Diamond falls 60 dB in about 0.3 s.
@@ -314,10 +325,13 @@ sfizz 1.2.3 departs from the opcode documentation in these ways:
   request full loading with `hint_ram_based=1`. sfizz prints "Unsupported value for hint_stealing: 1" for this. The
   message is harmless.
 
-The opcodes follow their documentation at sfzformat.com, with one exception:
+The opcodes follow their documentation at sfzformat.com, with two exceptions:
 
 - **Long decays and holds.** An `ampeg_decay` or an `ampeg_hold` can last longer than the documented limit of 100 s,
   because the game's envelope does. The files keep the game's time.
+- **Pans beyond 100.** A region's `pan` can pass the documented range of -100 to 100, so that the region and CC10 add
+  up to the pan that the driver plays. The files keep the value. sfizz 1.2.3 adds it to CC10's pan and plays the sum
+  within full left and full right.
 
 ## Differences from the game
 
