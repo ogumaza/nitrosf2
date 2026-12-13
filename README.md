@@ -7,28 +7,53 @@ Drop cartridge images or sound archives onto `nitrosf2.exe` on Windows or `Nitro
 folder beside each one. From a terminal:
 
 ```
-nitrosf2 [options] <archive.sdat | image.nds> [...]
+usage: nitrosf2 [options] <input> [<input> ...]
 
-  --output DIR   write to DIR (one input only)
-  --only REGEX   convert matching sequence names (for example --only BGM)
-  --loops N      repeat the main loop N times (default 1)
-                 MIDI loop markers are included for players that support them
-  --fix-driver-bugs
-                 fix the known bugs of the game's sound driver (default:
-                 convert them as the game plays them)
-  --seed N       the driver's initial random state (default 0x12345678)
-  --var N=V      set variable N (0-15 player, 16-31 global) to V before each
-                 sequence starts; repeat for more variables
+nitrosf2 converts the music of Nintendo DS games to MIDI, SoundFont 2 and SFZ.
+Give it a DS or DSi cartridge image (.nds) or a sound archive (.sdat).
+
+A cartridge image gives each sound archive in its files a folder of its own in
+the image's output folder, and so does each folder of DSE's songs (.smd) and
+sound effects (.sed). A sound effect is named after its file and its slot:
+se_sys_005. The songs of Universomo's driver (.ums, as in Beat City) go in the
+folder universomo, each named after its file: au81. The sounds of Nintendo SPD's
+driver (sounddata.bin, as in Super Princess Peach) go in the folder spd, each
+named after its block and its sound: 01_000. The music files of Krawall on the
+DS (.mus, as in M&M's Break 'Em) go in the folder krawall, each named after its
+file: 1_Menu. They get no SFZ files.
+
+Each sequence gets <name>.mid, <name>.sf2 and an SFZ file for each track in
+sfz/<name>. Shared samples go in sfz/samples. The files go in a folder next to
+the input, named after it with "_nitrosf2" added. You can also drop files on
+nitrosf2.exe on Windows or Nitrosf2.app on macOS.
+
+options:
+  -o, --output DIR   put the files in DIR (one input only)
+  --only REGEX       convert only the sequences whose name matches (for example
+                     --only BGM)
+  --loops N          repeat the main loop N times (default 1); MIDI loop markers
+                     are included for players that support them
+  --fix-driver-bugs  fix the known bugs of the game's sound driver (default:
+                     convert them as the game plays them)
+  --seed N           the driver's initial random state (default 0x12345678)
+  --var N=V          set variable N (0-15 player, 16-31 global) to V before each
+                     sequence starts; repeat for more variables
   --dse-model earlier|later
-                 convert DSE songs and sound effects on the model of Explorers
-                 of Time (earlier) or Explorers of Sky (later) where no model
-                 covers the game's driver build; the result only approximates
-                 the game. Packs compressed other than with LZ77 or in GFSA
-                 archives aren't found, and give no warning
-  --list         list sequences without converting
-  --quiet        print errors only
-  --version      show the version
+                     convert DSE songs and sound effects on the model of
+                     Explorers of Time (earlier) or Explorers of Sky (later)
+                     where no model covers the game's driver build; the result
+                     only approximates the game. Packs compressed other than
+                     with LZ77 or in GFSA archives aren't found, and give no
+                     warning.
+  --list             list the sequences, then stop
+  -q, --quiet        print errors and warnings only
+  --version          show the version
+  -h, --help         show this help
 ```
+
+nitrosf2 exits with 0 when every input converts, 1 when one fails, and 2 for a bad command line, such as an
+unknown option or a value out of range. The report goes to standard output, and errors, warnings and notes go to
+standard error.
 
 nitrosf2 reads DS and DSi cartridge images (`.nds`) and loose sound archives (`.sdat`). The default output folder is
 `<input name>_nitrosf2`, beside the input.
@@ -300,9 +325,15 @@ too:
 - **Pans beyond the generator's range.** FluidSynth 2.4.5 and later apply the modulator without a source that contains
   the rest of a zone's pan. BASSMIDI ignores it and plays such a zone at the generator's limit of -500 or 500. The
   note then plays nearer the centre than in the game.
-- **Reverb time.** The files contain no reverb time yet. CC91 sets the send, and each player's reverb decays at the
-  player's default rate. BASSMIDI 2.4.16 follows General MIDI 2's Reverb Time message, and FluidSynth 2.6.3 ignores
-  it. FluidSynth's reverb falls 60 dB in 2.37 s. The echo of Pokémon Diamond falls 60 dB in about 0.3 s.
+- **Reverb time.** Where a game starts the console's echo, the MIDI file gives the time in which its repeats fall by
+  60 dB, in General MIDI 2's Reverb Time message. BASSMIDI 2.4.16 follows the message. FluidSynth 2.6.3 ignores it,
+  and its reverb falls 60 dB in 2.37 s.
+- **Program changes.** Apple's built-in synth, AUMIDISynth in macOS 27.2.1, resets a channel's volume, pan and
+  expression (CC7, CC10 and CC11) when a program change selects another preset. AVMIDIPlayer and the players built on
+  it, such as MinimalMIDIPlayer 1.13, use the same synth. MIDI 1.0 keeps the three controllers across a program change.
+  A track in the MIDI files sets them at its start and selects its preset directly before its first note. In Apple's
+  synth, the track therefore plays centred, at the default volume and expression, until the track sends them again.
+  Each later change of preset does the same.
 
 ### SFZ
 
@@ -338,13 +369,16 @@ The opcodes follow their documentation at sfzformat.com, with two exceptions:
 
 - The driver's envelopes don't have the shapes of SoundFont's. The attack, decay and release take the times that fit
   the driver's curves best.
-- The console's reverb is left to the player. Where a game starts it, CC91 sets its level.
 - The console's reverb is an echo. The sound unit records the mix and plays it back after a fixed delay, quieter each
-  time. MIDI and SoundFont 2 can't express an echo, and a player's reverb sounds different.
+  time. MIDI and SoundFont 2 can't express an echo. Where a game starts it, CC91 sets its level, and the MIDI file
+  gives the player's reverb the time in which the repeats fall by 60 dB. A reverb with that time still sounds
+  different from the repeats. The report lists the echo as an approximation.
+- General MIDI 2 stores reverb times from 0.37 s to 8.8 s. The echoes of Pokémon Diamond, Pearl and Platinum and of
+  Blue Rescue Team fall 60 dB in 0.21 to 0.30 s, and their files give 0.37 s. The report gives the game's time.
 - The surround mode of the SDK's output effect is left out. The files play in plain stereo.
 - Super Princess Peach's driver makes an echo by recording its output and playing the recording back. MIDI and
-  SoundFont can't express that. Each part sends CC91 at the echo's level to the player's reverb instead. The report
-  counts the sounds that play it.
+  SoundFont can't express that. Each part sends CC91 at the echo's level to the player's reverb instead, and the MIDI
+  file gives the time in which the repeats fall by 60 dB at each level. The report counts the notes that play it.
 - Super Princess Peach's code changes the pitch and the tempo of its music with Peach's moods. The files play each
   piece as it starts, before any of that.
 - The LFO is a sine on the DS and a triangle in SoundFont. SoundFont has no pan LFO. On a part that plays one note at
@@ -388,6 +422,8 @@ ctest --test-dir build -C Release
 ```
 
 On Windows, the first command is `cmake -S . -B build -A x64 -T ClangCL`. It selects clang-cl and 64-bit output.
+`CMakePresets.json` also has `release` and `debug` presets: `cmake --preset release`, `cmake --build --preset release`
+and `ctest --preset release`. `-DNITROSF2_TESTS=OFF` leaves the tests out of a build.
 
 The executable is `build/nitrosf2`, or `build/Release/nitrosf2.exe` with Visual Studio. macOS builds also produce
 `build/Nitrosf2.app`. The app contains a copy of the program. You can move the app elsewhere.
@@ -396,9 +432,10 @@ C++ formatting uses clang-format with the repository's `.clang-format`.
 
 ## Tests
 
-`ctest` checks that the program reports its version and refuses a variable out of range. The conversion and the games'
-profiles are in ntdlib. ntdlib's tests cover them with small archives and profiles built by hand, and they require no
-game data.
+`ctest` checks that the program reports its version and refuses a variable out of range, and runs the unit test of the
+program's converter (`tests/nitrosf2_test.cpp`). `-DNITROSF2_TEST_ARCHIVE=path/to/archive.sdat` also converts every
+sequence of an archive or an image with that test. The conversion and the games' profiles are in ntdlib. ntdlib's
+tests cover them with small archives and profiles built by hand, and they require no game data.
 
 ## Credits
 
