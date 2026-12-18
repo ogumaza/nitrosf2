@@ -20,7 +20,10 @@ folder universomo, each named after its file: au81. The sounds of Nintendo SPD's
 driver (sounddata.bin, as in Super Princess Peach) go in the folder spd, each
 named after its block and its sound: 01_000. The music files of Krawall on the
 DS (.mus, as in M&M's Break 'Em) go in the folder krawall, each named after its
-file: 1_Menu. They get no SFZ files.
+file: 1_Menu. The music of Amaze Entertainment's module player
+(Sound/SoundData.rom, as in LEGO Star Wars II) goes in the folder amaze, a piece
+for each state in which the game starts a music number, named after the number
+and the state: 10_SECTION1. Neither gets SFZ files.
 
 Each sequence gets <name>.mid, <name>.sf2 and an SFZ file for each track in
 sfz/<name>. Shared samples go in sfz/samples. The files go in a folder next to
@@ -71,7 +74,7 @@ Each sequence gets these files:
 - `sfz/<name>/`: an SFZ file for each MIDI track.
 - `sfz/samples/`: the WAV samples that all of the folder's SFZ files share.
 
-A piece of Krawall's music gets only the MIDI file and the SoundFont.
+A piece in the folders `krawall` and `amaze` gets only the MIDI file and the SoundFont.
 
 ## Supported games
 
@@ -151,6 +154,12 @@ go in the folder `krawall`, each named after its music file, such as `1_Menu`. B
 the same files. The game plays its sound effects as samples, with no sequence, and nitrosf2 has nothing of them to
 convert.
 
+LEGO Star Wars II: The Original Trilogy plays its music on Amaze Entertainment's module player, and nitrosf2 converts
+its 29 music numbers. They go in the folder `amaze`, each named after its number, such as `10`. Where the game starts
+a number at one of its later sections, that start gets files of its own, such as `10_SECTION1`: 38 pieces in all. The
+USA (both revisions), European and Japanese releases give the same music. The game plays its sound effects as
+samples, with no sequence, and nitrosf2 has nothing of them to convert.
+
 A game that plays its music through another driver, or only as streamed recordings, has nothing that nitrosf2 can
 convert yet. nitrosf2 then says that it found no sequences.
 
@@ -177,6 +186,7 @@ games does there:
 | Inazuma Eleven, Inazuma Eleven 2: Kyoui no Shinryakusha Fire, and Inazuma Eleven 3: Sekai e no Chousen!! Bomber and The Ogre | Japan (Inazuma Eleven and Inazuma Eleven 2 in revision 1) | The level at which the game starts its songs, read from the game's code |
 | Nine Hours, Nine Persons, Nine Doors | USA | The level at which the game's scripts start each song |
 | Kingdom Hearts 358/2 Days | USA | The level at which the game starts Entrymulti |
+| LEGO Star Wars II: The Original Trilogy | Every region | The level at which the game starts each music number, and the later sections at which it starts some of them |
 | The Legend of Zelda: Spirit Tracks | USA and Europe | The mix of each scene: the train's speeds, a chase's distance, a height in one scene, the phases of other scenes, the intros of three pieces |
 | The Legend of Zelda: Phantom Hourglass | USA | The sea music of a ship at rest, and the fog with and without the Ghost Ship |
 
@@ -279,6 +289,21 @@ times and the pitches follow the rate of the mix.
 
 The mixer interpolates linearly between a sample's points, and a SoundFont player interpolates in another way. The
 report counts each note's interpolation as an approximation.
+
+### Amaze Entertainment's module player
+
+LEGO Star Wars II's music runs on a module player on the ARM9, which sends its notes to the sound unit's channels once
+a tick. nitrosf2 runs the game's code on a model of the DS for each piece and records what the player sends to the
+channels in each tick, so nothing about the player is modelled. Each of the sound unit's 16 channels becomes a MIDI
+track. A note starts where a channel is set up and started, and ends where it stops, where the next note takes the
+channel, or where a sample that plays once ends. The channel's timer gives the pitch, and its volume, divider and pan
+give the levels of its two sides, with the console's linear pan. Each sample is a preset over every key, with its loop.
+
+A MIDI tick is a tick of the player at the module's tempo. The game runs the player on video frames, so a tick whose
+time falls between two frames plays on the next frame in the game, up to 16.7 ms later. The report counts those
+notes. The game starts most numbers at full level and some at the level of its music option (95 of 128). The files
+play each piece at the level of most of the scenes that start it. With more than 15 channels playing notes, some
+channels share a MIDI channel, and the report warns where their notes overlap.
 
 ### Players
 
