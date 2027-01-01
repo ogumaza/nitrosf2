@@ -19,5 +19,5 @@ int main(int argc, char** argv)
 {
     const ntdlib::sequence_export::ntr::ArchiveConverter converter = nitrosf2::MakeConverter();
 
-    return ntdlib::sequence_export::ntr::RunArchiveConverter(argc, argv, converter);
+    return ntdlib::sequence_export::ntr::RunArchiveConverter(argc, argv, converter, {.status_line = true});
 }

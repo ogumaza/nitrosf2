@@ -406,6 +406,9 @@ The opcodes follow their documentation at sfzformat.com, with two exceptions:
   file gives the time in which the repeats fall by 60 dB at each level. The report counts the notes that play it.
 - Super Princess Peach's code changes the pitch and the tempo of its music with Peach's moods. The files play each
   piece as it starts, before any of that.
+- The sequences of Nanostray 2, Call of Duty 4: Modern Warfare, Call of Duty: Modern Warfare 3: Defiance and 007: Blood
+  Stone use banks whose samples don't fit in the DS's 4 MiB of main memory. nitrosf2 converts them with
+  every sample of the bank loaded.
 - The LFO is a sine on the DS and a triangle in SoundFont. SoundFont has no pan LFO. On a part that plays one note at
   a time, CC10 follows it. A pan LFO on notes that overlap on one part is only in the SFZ files.
 - Fades and other changes that the game's code makes during play stay out, unless a profile lists them.

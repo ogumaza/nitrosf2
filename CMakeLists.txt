@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 include(externals/xsflib/cmake/XsflibDeploymentTarget.cmake OPTIONAL)
 # nitrosf2 --version reports this version. The file properties of the Windows program and the Info.plist of the macOS
 # app show it too.
-project(nitrosf2 VERSION 0.7.0 LANGUAGES CXX)
+project(nitrosf2 VERSION 0.8.0 LANGUAGES CXX)
 
 # The submodules: seqlib writes the MIDI, SoundFont and SFZ files. ntdlib contains the conversion of the DS's sound
 # archives (ntdlib::sequence_export_ntr) and of Procyon Studio's driver (ntdlib::sequence_export_dse), the games'
@@ -53,6 +53,9 @@ if(NITROSF2_TESTS)
   xsflib_add_converter_tests(nitrosf2 EXTENSION .sdat VERSION ${PROJECT_VERSION} LIBRARIES nitrosf2_core
                              UNITS nitrosf2_test
                              ARCHIVE_DESCRIPTION "Sound archive (.sdat) or cartridge image (.nds) for the conversion test")
+
+  # A line of the program never lands in the middle of its status line.
+  xsflib_add_print_check(src)
 
   # Load local_tests.cmake from each immediate subdirectory to register tests that use locally supplied files.
   xsflib_include_local_tests()
